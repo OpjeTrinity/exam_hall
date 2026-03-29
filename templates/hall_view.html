@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Seat Map — {{ session.subject_name }} | ExamHall Pro{% endblock %}
+
+{% block content %}
+<div class="page-fade-in">
+    <!-- Breadcrumb -->
+    <div class="breadcrumb">
+        <a href="/" class="breadcrumb-link"><i data-lucide="home" style="width:14px;height:14px;"></i> Dashboard</a>
+        <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+        <span class="breadcrumb-current">Seat Map</span>
+    </div>
+
+    <div class="hall-layout">
+        <!-- Main Seat Grid Area -->
+        <div class="hall-main">
+            <!-- Examiner's Desk -->
+            <div class="examiner-desk">
+                <i data-lucide="monitor" style="width:18px;height:18px;"></i>
+                <span>EXAMINER'S DESK</span>
+            </div>
+
+            <!-- Column Numbers -->
+            <div class="seat-grid-wrapper" id="seat-grid-wrapper">
+                <div class="col-numbers" id="col-numbers"></div>
+
+                <!-- Seat Grid -->
+                <div class="seat-grid-container">
+                    <div class="row-labels" id="row-labels"></div>
+                    <div class="seat-grid" id="seat-grid"
+                         data-session-id="{{ session.id }}"
+                         data-rows="{{ session.total_rows }}"
+                         data-cols="{{ session.total_cols }}">
+                        <!-- Seats populated by JS -->
+                        <div class="loading-skeleton">
+                            <div class="skeleton-pulse"></div>
+                            <p>Loading seat map...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="seat-legend">
+                <div class="legend-item">
+                    <div class="legend-seat legend-occupied"></div>
+                    <span>Occupied</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-seat legend-present"></div>
+                    <span>Present</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-seat legend-absent"></div>
+                    <span>Absent</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-seat legend-notified"></div>
+                    <span>Notified</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-seat legend-empty"></div>
+                    <span>Empty</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Panel -->
+        <div class="hall-sidebar">
+            <div class="sidebar-card">
+                <h3 class="sidebar-title">
+                    <i data-lucide="info" style="width:18px;height:18px;"></i>
+                    Session Info
+                </h3>
+                <div class="sidebar-info-grid">
+                    <div class="info-row">
+                        <span class="info-label">Subject</span>
+                        <span class="info-value">{{ session.subject_name }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Code</span>
+                        <span class="info-value badge-code">{{ session.subject_code }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Department</span>
+                        <span class="info-value">{{ session.department_name }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Hall</span>
+                        <span class="info-value">{{ session.hall_name }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Date</span>
+                        <span class="info-value">{{ session.exam_date }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Time</span>
+                        <span class="info-value">{{ session.start_time }} — {{ session.end_time }}</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Status</span>
+                        <span class="info-value">
+                            <span class="session-status session-status-{{ session.status }}" style="font-size:0.75rem;">
+                                {{ session.status | replace('_', ' ') | title }}
+                            </span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attendance Donut -->
+            <div class="sidebar-card">
+                <h3 class="sidebar-title">
+                    <i data-lucide="pie-chart" style="width:18px;height:18px;"></i>
+                    Attendance
+                </h3>
+                <div class="donut-wrapper">
+                    <svg class="donut" viewBox="0 0 120 120" id="attendance-donut">
+                        <circle class="donut-bg" cx="60" cy="60" r="50" />
+                        <circle class="donut-fill" cx="60" cy="60" r="50" id="donut-fill" />
+                        <text x="60" y="55" class="donut-text" id="donut-text">0%</text>
+                        <text x="60" y="72" class="donut-subtext" id="donut-subtext">0/0</text>
+                    </svg>
+                </div>
+                <div class="sidebar-stats" id="sidebar-stats">
+                    <div class="sidebar-stat">
+                        <span class="dot dot-green"></span>
+                        <span>Present: <strong id="stat-present">0</strong></span>
+                    </div>
+                    <div class="sidebar-stat">
+                        <span class="dot dot-red"></span>
+                        <span>Absent: <strong id="stat-absent">0</strong></span>
+                    </div>
+                    <div class="sidebar-stat">
+                        <span class="dot dot-amber"></span>
+                        <span>Notified: <strong id="stat-notified">0</strong></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="sidebar-card">
+                <h3 class="sidebar-title">
+                    <i data-lucide="zap" style="width:18px;height:18px;"></i>
+                    Quick Actions
+                </h3>
+                <div class="sidebar-actions">
+                    <button class="btn btn-primary btn-full" id="btn-mark-all-present" onclick="markAllPresent()">
+                        <i data-lucide="check-check" style="width:16px;height:16px;"></i>
+                        Mark All Present
+                    </button>
+                    <a href="/session/{{ session.id }}/absentees" class="btn btn-outline btn-full" id="btn-view-absentees">
+                        <i data-lucide="user-x" style="width:16px;height:16px;"></i>
+                        View Absentees
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tooltip (rendered by JS, positioned absolutely) -->
+<div class="seat-tooltip" id="seat-tooltip" style="display:none;">
+    <div class="tooltip-header" id="tooltip-header"></div>
+    <div class="tooltip-body" id="tooltip-body"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/seatmap.js') }}"></script>
+{% endblock %}

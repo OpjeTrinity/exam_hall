@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block title %}ExamHall Pro — Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-fade-in">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; width: 100%;">
+            <div>
+                <h1 class="page-title">
+                    <i data-lucide="layout-dashboard" style="width:32px;height:32px;"></i>
+                    Dashboard
+                </h1>
+                <p class="page-subtitle">Overview of all examination sessions and attendance statistics</p>
+            </div>
+            <div>
+                <button class="btn btn-primary" onclick="openScheduleModal()">
+                    <i data-lucide="calendar-plus"></i> Schedule Exam
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid" id="stats-grid">
+        <div class="stat-card stat-card-purple">
+            <div class="stat-icon"><i data-lucide="calendar-check"></i></div>
+            <div class="stat-info">
+                <span class="stat-value" data-count="{{ stats.total_sessions }}">0</span>
+                <span class="stat-label">Exam Sessions</span>
+            </div>
+        </div>
+        <div class="stat-card stat-card-teal">
+            <div class="stat-icon"><i data-lucide="users"></i></div>
+            <div class="stat-info">
+                <span class="stat-value" data-count="{{ stats.total_students }}">0</span>
+                <span class="stat-label">Total Students</span>
+            </div>
+        </div>
+        <div class="stat-card stat-card-green">
+            <div class="stat-icon"><i data-lucide="check-circle-2"></i></div>
+            <div class="stat-info">
+                <span class="stat-value" data-count="{{ stats.attendance_pct }}" data-suffix="%">0</span>
+                <span class="stat-label">Attendance Rate</span>
+            </div>
+        </div>
+        <div class="stat-card stat-card-amber">
+            <div class="stat-icon"><i data-lucide="bell-ring"></i></div>
+            <div class="stat-info">
+                <span class="stat-value" data-count="{{ stats.pending_notifications }}">0</span>
+                <span class="stat-label">Pending Alerts</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Sessions -->
+    <div class="section-header">
+        <h2 class="section-title">
+            <i data-lucide="monitor" style="width:22px;height:22px;"></i>
+            Active Exam Sessions
+        </h2>
+    </div>
+
+    <div class="sessions-grid" id="sessions-grid">
+        {% for session in sessions %}
+        <div class="session-card">
+            <div class="session-card-header">
+                <div class="session-status session-status-{{ session.status }}">
+                    {% if session.status == 'in_progress' %}
+                        <i data-lucide="radio" style="width:14px;height:14px;"></i> Live
+                        <span class="countdown-timer" data-session-id="{{ session.id }}" data-end="{{ session.exam_date }}T{{ session.end_time }}" style="margin-left: 0.5rem; font-family: monospace; font-weight: bold;"></span>
+                    {% elif session.status == 'scheduled' %}
+                        <i data-lucide="clock" style="width:14px;height:14px;"></i> Scheduled
+                    {% else %}
+                        <i data-lucide="check" style="width:14px;height:14px;"></i> Completed
+                    {% endif %}
+                </div>
+                <span class="session-dept-badge">{{ session.department_code }}</span>
+            </div>
+
+            <h3 class="session-subject">{{ session.subject_name }}</h3>
+            <span class="session-code">{{ session.subject_code }}</span>
+
+            <div class="session-meta">
+                <div class="meta-item">
+                    <i data-lucide="map-pin" style="width:14px;height:14px;"></i>
+                    {{ session.hall_name }}
+                </div>
+                <div class="meta-item">
+                    <i data-lucide="calendar" style="width:14px;height:14px;"></i>
+                    {{ session.exam_date }}
+                </div>
+                <div class="meta-item">
+                    <i data-lucide="clock" style="width:14px;height:14px;"></i>
+                    {{ session.start_time }} — {{ session.end_time }}
+                </div>
+            </div>
+
+            <!-- Attendance Progress -->
+            <div class="session-attendance">
+                <div class="attendance-header">
+                    <span>Attendance</span>
+                    <span class="attendance-count">{{ session.present_count }}/{{ session.total_seats }}</span>
+                </div>
+                <div class="progress-bar">
+                    {% set pct = (session.present_count / session.total_seats * 100) if session.total_seats > 0 else 0 %}
+                    <div class="progress-fill" data-width="{{ pct|round(1) }}"></div>
+                </div>
+                <div class="attendance-stats-row">
+                    <span class="att-present"><span class="dot dot-green"></span> {{ session.present_count }} Present</span>
+                    <span class="att-absent"><span class="dot dot-red"></span> {{ session.absent_count }} Absent</span>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="session-actions">
+                <a href="/session/{{ session.id }}/hall" class="btn btn-primary" id="btn-seatmap-{{ session.id }}">
+                    <i data-lucide="grid-3x3" style="width:16px;height:16px;"></i>
+                    Seat Map
+                </a>
+                <a href="/session/{{ session.id }}/absentees" class="btn btn-outline" id="btn-absentees-{{ session.id }}">
+                    <i data-lucide="user-x" style="width:16px;height:16px;"></i>
+                    Absentees
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Schedule Exam Modal -->
+<div id="schedule-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center;">
+    <div class="card" style="width: 100%; max-width: 500px; padding: 2rem; background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3 style="margin: 0; font-size: 1.25rem;">Schedule New Exam</h3>
+            <button onclick="closeScheduleModal()" style="background:none; border:none; color:var(--text-sec); cursor:pointer;"><i data-lucide="x"></i></button>
+        </div>
+        <form id="schedule-form" onsubmit="handleSchedule(event)">
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label style="display:block; margin-bottom:0.5rem; color:var(--text-sec);">Subject</label>
+                <select id="schedule-subject" required style="width:100%; padding:0.8rem; background:var(--bg-hover); border:1px solid var(--border); border-radius:6px; color:var(--text-main);">
+                    <!-- Populated via JS -->
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label style="display:block; margin-bottom:0.5rem; color:var(--text-sec);">Hall</label>
+                <select id="schedule-hall" required style="width:100%; padding:0.8rem; background:var(--bg-hover); border:1px solid var(--border); border-radius:6px; color:var(--text-main);">
+                    <!-- Populated via JS -->
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label style="display:block; margin-bottom:0.5rem; color:var(--text-sec);">Date</label>
+                <input type="date" id="schedule-date" required style="width:100%; padding:0.8rem; background:var(--bg-hover); border:1px solid var(--border); border-radius:6px; color:var(--text-main); color-scheme:dark;">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <label style="display:block; margin-bottom:0.5rem; color:var(--text-sec);">Start Time</label>
+                    <input type="time" id="schedule-start" required style="width:100%; padding:0.8rem; background:var(--bg-hover); border:1px solid var(--border); border-radius:6px; color:var(--text-main); color-scheme:dark;">
+                </div>
+                <div>
+                    <label style="display:block; margin-bottom:0.5rem; color:var(--text-sec);">End Time</label>
+                    <input type="time" id="schedule-end" required style="width:100%; padding:0.8rem; background:var(--bg-hover); border:1px solid var(--border); border-radius:6px; color:var(--text-main); color-scheme:dark;">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Save Schedule</button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script>
+    // Countdown Timers
+    function updateCountdowns() {
+        document.querySelectorAll('.countdown-timer').forEach(el => {
+            const endStr = el.getAttribute('data-end');
+            const sessionId = el.getAttribute('data-session-id');
+            if (!endStr) return;
+            const end = new Date(endStr).getTime();
+            const now = new Date().getTime();
+            const diff = end - now;
+
+            if (diff <= 0) {
+                if (!el.hasAttribute('data-completed')) {
+                    el.setAttribute('data-completed', 'true');
+                    el.textContent = "Completing...";
+                    
+                    fetch(`/api/session/${sessionId}/complete`, { method: 'POST' })
+                        .then(res => res.json())
+                        .then(data => {
+                            if(data.success) { window.location.reload(); }
+                        });
+                }
+                return;
+            }
+
+            const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((diff % (1000 * 60)) / 1000);
+            
+            el.innerHTML = `<i data-lucide="timer" style="width:14px;height:14px;margin-right:4px;"></i>${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')} left`;
+            if (lucide.createIcons) lucide.createIcons({root: el});
+        });
+    }
+    
+    setInterval(updateCountdowns, 1000);
+    updateCountdowns();
+
+    // Schedule Modal Logic
+    async function openScheduleModal() {
+        document.getElementById('schedule-modal').style.display = 'flex';
+        
+        // Fetch Subjects
+        const subRes = await fetch('/api/subjects');
+        const subjects = await subRes.json();
+        const subSel = document.getElementById('schedule-subject');
+        subSel.innerHTML = '<option value="">Select subject...</option>' + 
+            subjects.map(s => `<option value="${s.id}">${s.code} - ${s.name}</option>`).join('');
+
+        // Fetch Halls
+        const hallRes = await fetch('/api/halls');
+        const halls = await hallRes.json();
+        const hallSel = document.getElementById('schedule-hall');
+        hallSel.innerHTML = '<option value="">Select hall...</option>' + 
+            halls.map(h => `<option value="${h.id}">${h.name} (${h.total_rows * h.total_cols} seats)</option>`).join('');
+    }
+
+    function closeScheduleModal() {
+        document.getElementById('schedule-modal').style.display = 'none';
+        document.getElementById('schedule-form').reset();
+    }
+
+    async function handleSchedule(e) {
+        e.preventDefault();
+        const payload = {
+            subject_id: parseInt(document.getElementById('schedule-subject').value),
+            hall_id: parseInt(document.getElementById('schedule-hall').value),
+            exam_date: document.getElementById('schedule-date').value,
+            start_time: document.getElementById('schedule-start').value,
+            end_time: document.getElementById('schedule-end').value
+        };
+
+        try {
+            const req = await fetch('/api/session/schedule', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const res = await req.json();
+            if (res.success) {
+                alert('Exam session charted successfully!');
+                window.location.reload();
+            } else {
+                alert('Error: ' + res.error);
+            }
+        } catch (err) {
+            alert('Failed to schedule exam.');
+        }
+    }
+</script>
+{% endblock %}

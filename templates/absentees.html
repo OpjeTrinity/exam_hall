@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Absentees — {{ session.subject_name }} | ExamHall Pro{% endblock %}
+
+{% block content %}
+<div class="page-fade-in">
+    <!-- Breadcrumb -->
+    <div class="breadcrumb">
+        <a href="/" class="breadcrumb-link"><i data-lucide="home" style="width:14px;height:14px;"></i> Dashboard</a>
+        <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+        <a href="/session/{{ session.id }}/hall" class="breadcrumb-link">Seat Map</a>
+        <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+        <span class="breadcrumb-current">Absentees</span>
+    </div>
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">
+                <i data-lucide="user-x" style="width:32px;height:32px;"></i>
+                Absent Students
+            </h1>
+            <p class="page-subtitle">{{ session.subject_name }} ({{ session.subject_code }}) — {{ session.hall_name }} — {{ session.exam_date }}</p>
+        </div>
+        <div class="page-header-actions">
+            <button class="btn btn-danger btn-glow" id="btn-notify-all" onclick="notifyAll()">
+                <i data-lucide="send" style="width:16px;height:16px;"></i>
+                Send All Notifications
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-bar">
+        <div class="filter-group">
+            <label class="filter-label" for="filter-dept">Department</label>
+            <select class="filter-select" id="filter-dept" onchange="filterAbsentees()">
+                <option value="">All Departments</option>
+                {% for dept in departments %}
+                <option value="{{ dept.id }}">{{ dept.name }} ({{ dept.code }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-group">
+            <label class="filter-label" for="filter-search">Search</label>
+            <div class="search-input-wrapper">
+                <i data-lucide="search" style="width:16px;height:16px;" class="search-icon"></i>
+                <input type="text" class="filter-input" id="filter-search" placeholder="Name or Roll No..." oninput="filterAbsentees()">
+            </div>
+        </div>
+        <div class="filter-group filter-stats">
+            <div class="filter-stat">
+                <span class="filter-stat-value" id="filter-total">0</span>
+                <span class="filter-stat-label">Total Absent</span>
+            </div>
+            <div class="filter-stat">
+                <span class="filter-stat-value filter-stat-pending" id="filter-pending">0</span>
+                <span class="filter-stat-label">Pending</span>
+            </div>
+            <div class="filter-stat">
+                <span class="filter-stat-value filter-stat-sent" id="filter-sent">0</span>
+                <span class="filter-stat-label">Notified</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Absentee Cards -->
+    <div class="absentee-grid" id="absentee-grid"
+         data-session-id="{{ session.id }}">
+        <!-- Populated by JS -->
+        <div class="loading-skeleton">
+            <div class="skeleton-pulse"></div>
+            <p>Loading absentee data...</p>
+        </div>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" id="empty-state" style="display:none;">
+        <i data-lucide="check-circle-2" style="width:64px;height:64px;color:var(--accent-secondary);"></i>
+        <h3>All Students Present!</h3>
+        <p>No absent students found for this session.</p>
+    </div>
+</div>
+
+<!-- Notification Modal -->
+<div class="modal-overlay" id="notify-modal" style="display:none;">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3><i data-lucide="send" style="width:20px;height:20px;"></i> Send Notification</h3>
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body" id="modal-body">
+            <div class="modal-field">
+                <label>Student</label>
+                <span id="modal-student-name"></span>
+            </div>
+            <div class="modal-field">
+                <label>Roll Number</label>
+                <span id="modal-roll-number"></span>
+            </div>
+            <div class="modal-field">
+                <label>Parent Email</label>
+                <span id="modal-parent-email"></span>
+            </div>
+            <div class="modal-field">
+                <label>Parent Phone</label>
+                <span id="modal-parent-phone"></span>
+            </div>
+            <div class="modal-field">
+                <label>Message Preview</label>
+                <div class="modal-message" id="modal-message"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+            <button class="btn btn-primary" id="modal-send-btn" onclick="confirmSend()">
+                <i data-lucide="send" style="width:16px;height:16px;"></i>
+                Send Notification
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div class="toast" id="toast" style="display:none;">
+    <i data-lucide="check-circle-2" style="width:20px;height:20px;"></i>
+    <span id="toast-message">Notification sent successfully!</span>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/absentees.js') }}"></script>
+{% endblock %}

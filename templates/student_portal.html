@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Quill — Student Portal{% endblock %}
+
+{% block content %}
+<div class="page-fade-in" style="max-width: 900px; margin: 0 auto; padding-top: 2rem;">
+    <!-- Page Header -->
+    <div class="page-header" style="text-align: center; justify-content: center; flex-direction: column; align-items: center; margin-bottom: 2rem;">
+        <div style="display: flex; align-items: center; gap: 0.75rem; justify-content: center; margin-bottom: 0.5rem;">
+            <i data-lucide="graduation-cap" style="width:40px;height:40px; color: var(--accent);"></i>
+        </div>
+        <h1 class="page-title" style="margin: 0; font-size: 2rem;">Student Portal</h1>
+        <p class="page-subtitle" style="margin-top: 0.5rem;">Access your class info and examination schedule</p>
+    </div>
+
+    {% if not student %}
+    <!-- Login Form -->
+    <div class="card" style="max-width: 450px; margin: 0 auto; border-top: 4px solid var(--accent); padding: 2rem; background: var(--bg-card); border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.15);">
+        <form method="POST" action="/student">
+            {% if error %}
+            <div style="background-color: rgba(239, 68, 68, 0.1); border-left: 4px solid #ef4444; color: #fca5a5; padding: 1rem; margin-bottom: 1.5rem; border-radius: 4px; font-size: 0.9rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <i data-lucide="alert-circle" style="width: 18px; height: 18px;"></i>
+                    {{ error }}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="form-group" style="margin-bottom: 2rem;">
+                <label for="roll_number" style="display: block; margin-bottom: 0.5rem; color: var(--text-sec); font-weight: 500;">Register Number</label>
+                <input type="text" id="roll_number" name="roll_number" required placeholder="e.g. 1CS21CS001" 
+                    style="width: 100%; padding: 0.8rem; background-color: var(--bg-hover); border: 1px solid var(--border); color: var(--text-main); border-radius: 6px; font-family: inherit;">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem; justify-content: center; font-size: 1rem;">
+                <i data-lucide="log-in" style="width: 20px; height: 20px;"></i>
+                Access Portal
+            </button>
+        </form>
+    </div>
+    {% else %}
+    <!-- Student Details & Schedule -->
+    <div style="display: grid; gap: 2rem;">
+        
+        <!-- Profile Card -->
+        <div class="card" style="background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border); overflow: hidden;">
+            <div style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(168, 85, 247, 0.2)); padding: 2rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 1.5rem;">
+                <div style="width: 80px; height: 80px; border-radius: 50%; background-color: var(--bg-main); display: flex; align-items: center; justify-content: center; border: 3px solid var(--accent); color: var(--text-sec);">
+                    <i data-lucide="user" style="width: 40px; height: 40px;"></i>
+                </div>
+                <div>
+                    <h2 style="margin: 0; font-size: 1.5rem; font-weight: 700;">{{ student.name }}</h2>
+                    <p style="margin: 0.25rem 0 0; color: var(--text-sec); font-family: monospace; font-size: 1rem;">{{ student.roll_number }}</p>
+                </div>
+                <div style="margin-left: auto;">
+                    <a href="/student" class="btn btn-outline" style="font-size: 0.85rem; padding: 0.4rem 0.8rem;">
+                        <i data-lucide="log-out" style="width: 14px; height: 14px;"></i> Logout
+                    </a>
+                </div>
+            </div>
+            
+            <div style="padding: 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                <!-- Info Section -->
+                <div>
+                    <div style="color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem;">Department</div>
+                    <div style="font-weight: 500;">{{ student.department_name }} ({{ student.department_code }})</div>
+                </div>
+                <div>
+                    <div style="color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem;">Semester</div>
+                    <div style="font-weight: 500;">Semester {{ student.semester }}</div>
+                </div>
+                <div>
+                    <div style="color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem;">Email</div>
+                    <div style="font-weight: 500; font-size: 0.95rem;">{{ student.email }}</div>
+                </div>
+                <!-- (Date of Birth field removed) -->
+            </div>
+        </div>
+
+        <!-- Chartered Exams -->
+        <div class="section-header" style="margin-top: 1rem;">
+            <h2 class="section-title">
+                <i data-lucide="calendar" style="width:22px;height:22px;"></i>
+                My Examination Schedule
+            </h2>
+        </div>
+
+        {% if exams %}
+        <div style="display: grid; gap: 1rem;">
+            {% for exam in exams %}
+            <div class="session-card" style="display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding: 1.5rem; margin: 0; gap: 1.5rem; background-color: var(--bg-hover);">
+                
+                <div style="flex: 1;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                        <span style="font-family: monospace; background-color: rgba(255,255,255,0.1); padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.85rem;">{{ exam.subject_code }}</span>
+                        <div class="session-status session-status-{{ exam.status }}" style="margin: 0;">
+                            {% if exam.status == 'in_progress' %}Live{% elif exam.status == 'scheduled' %}Scheduled{% else %}Completed{% endif %}
+                        </div>
+                    </div>
+                    <h3 style="margin: 0 0 0.5rem; font-size: 1.25rem;">{{ exam.subject_name }}</h3>
+                    <div style="display: flex; gap: 1.5rem; color: var(--text-sec); font-size: 0.9rem;">
+                        <div style="display: flex; align-items: center; gap: 0.4rem;">
+                            <i data-lucide="calendar" style="width:14px;height:14px;"></i> {{ exam.exam_date }}
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.4rem;">
+                            <i data-lucide="clock" style="width:14px;height:14px;"></i> {{ exam.start_time }} — {{ exam.end_time }}
+                        </div>
+                    </div>
+                </div>
+
+                <div style="text-align: right; background: var(--bg-card); padding: 1rem 1.5rem; border-radius: 8px; border: 1px solid var(--border); min-width: 250px;">
+                    <div style="color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; margin-bottom: 0.25rem;">Seat Assignment</div>
+                    <div style="display: flex; align-items: baseline; gap: 0.5rem; justify-content: flex-end; margin-bottom: 0.5rem;">
+                        <span style="font-size: 1.8rem; font-weight: 700; color: var(--accent);">R{{ exam.seat_row }}-C{{ exam.seat_col }}</span>
+                    </div>
+                    <div style="font-size: 0.9rem; color: var(--text-sec); display: flex; align-items: center; justify-content: flex-end; gap: 0.4rem;">
+                        <i data-lucide="map-pin" style="width:14px;height:14px;"></i> {{ exam.hall_name }}
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); text-align: right; margin-top: 0.2rem;">
+                        {{ exam.building }}
+                    </div>
+                </div>
+
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 4rem 2rem; background: var(--bg-hover); border-radius: 12px; border: 1px dashed var(--border);">
+            <div style="color: var(--text-muted); margin-bottom: 1rem;">
+                <i data-lucide="calendar-off" style="width:48px;height:48px; opacity: 0.5;"></i>
+            </div>
+            <h3 style="margin: 0 0 0.5rem; color: var(--text-main);">No Scheduled Exams</h3>
+            <p style="margin: 0; color: var(--text-sec);">You do not have any examinations charted at the moment.</p>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
